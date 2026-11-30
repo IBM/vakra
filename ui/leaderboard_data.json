@@ -154,5 +154,17 @@
       "multihop": 52.81,
       "multiturn": 33.37
     }
+  },
+  {
+    "model": "Qwen3.6-35B-A3B",
+    "agent": "Juris",
+    "agent_url": "https://research.clerktree.com/juris",
+    "date": "May 21, 2026",
+    "scores": {
+      "api_chaining": null,
+      "tool_selection": 59.42,
+      "multihop": null,
+      "multiturn": null
+    }
   }
 ]

@@ -60,7 +60,7 @@ def compute_rows(agents: list) -> list:
     rows = []
     for entry in agents:
         s = entry.get("scores", {})
-        vals = [s.get(k, 0.0) for k in SCORE_KEYS]
+        vals = [s.get(k) or 0.0 for k in SCORE_KEYS]
         overall = round(sum(vals) / len(vals), 2) if vals else 0.0
         rows.append({
             "model":     entry.get("model", ""),
