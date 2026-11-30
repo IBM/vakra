@@ -4,12 +4,12 @@
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
     "date": "Aug 12, 2026",
-    "avg_score": 49.78,
+    "avg_score": 54.28,
     "scores": {
       "api_chaining": 50.31,
-      "tool_selection": 70.40,
-      "multihop": 52.40,
-      "multiturn": 26.00
+      "tool_selection": 73.95,
+      "multihop": 56.85,
+      "multiturn": 35.99
     }
   },
   {
@@ -17,12 +17,12 @@
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
     "date": "Aug 12, 2026",
-    "avg_score": 38.18,
+    "avg_score": 42.84,
     "scores": {
       "api_chaining": 38.80,
-      "tool_selection": 60.30,
-      "multihop": 36.90,
-      "multiturn": 16.70
+      "tool_selection": 65.06,
+      "multihop": 43.04,
+      "multiturn": 24.45
     }
   },
   {
@@ -30,12 +30,12 @@
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
     "date": "Aug 12, 2026",
-    "avg_score": 34.89,
+    "avg_score": 39.58,
     "scores": {
       "api_chaining": 46.25,
-      "tool_selection": 46.70,
-      "multihop": 30.00,
-      "multiturn": 16.60
+      "tool_selection": 51.35,
+      "multihop": 35.67,
+      "multiturn": 25.04
     }
   },
   {
@@ -43,12 +43,12 @@
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
     "date": "Aug 12, 2026",
-    "avg_score": 35.60,
+    "avg_score": 39.70,
     "scores": {
       "api_chaining": 37.51,
-      "tool_selection": 49.50,
-      "multihop": 38.10,
-      "multiturn": 17.30
+      "tool_selection": 54.92,
+      "multihop": 42.58,
+      "multiturn": 23.80
     }
   },
   {
@@ -56,12 +56,12 @@
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
     "date": "Aug 12, 2026",
-    "avg_score": 33.26,
+    "avg_score": 36.49,
     "scores": {
       "api_chaining": 41.93,
-      "tool_selection": 50.50,
-      "multihop": 25.10,
-      "multiturn": 15.50
+      "tool_selection": 52.79,
+      "multihop": 29.69,
+      "multiturn": 21.54
     }
   },
   {
@@ -69,12 +69,12 @@
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
     "date": "Aug 12, 2026",
-    "avg_score": 33.25,
+    "avg_score": 38.38,
     "scores": {
       "api_chaining": 38.28,
-      "tool_selection": 47.50,
-      "multihop": 32.70,
-      "multiturn": 14.50
+      "tool_selection": 53.16,
+      "multihop": 38.43,
+      "multiturn": 23.64
     }
   },
   {
@@ -82,12 +82,12 @@
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
     "date": "Aug 12, 2026",
-    "avg_score": 32.67,
+    "avg_score": 34.87,
     "scores": {
       "api_chaining": 36.69,
-      "tool_selection": 54.40,
-      "multihop": 26.80,
-      "multiturn": 12.80
+      "tool_selection": 55.85,
+      "multihop": 30.96,
+      "multiturn": 15.96
     }
   },
   {
@@ -95,12 +95,12 @@
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
     "date": "Aug 12, 2026",
-    "avg_score": 30.19,
+    "avg_score": 32.76,
     "scores": {
       "api_chaining": 38.85,
-      "tool_selection": 50.20,
-      "multihop": 20.30,
-      "multiturn": 11.40
+      "tool_selection": 53.16,
+      "multihop": 22.32,
+      "multiturn": 16.72
     }
   },
   {
@@ -108,12 +108,12 @@
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
     "date": "Aug 12, 2026",
-    "avg_score": 28.81,
+    "avg_score": 31.63,
     "scores": {
       "api_chaining": 26.62,
-      "tool_selection": 50.00,
-      "multihop": 26.20,
-      "multiturn": 12.40
+      "tool_selection": 53.22,
+      "multihop": 28.77,
+      "multiturn": 17.92
     }
   },
   {
@@ -121,12 +121,12 @@
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
     "date": "Aug 12, 2026",
-    "avg_score": 27.07,
+    "avg_score": 28.53,
     "scores": {
       "api_chaining": 32.17,
-      "tool_selection": 49.20,
-      "multihop": 13.20,
-      "multiturn": 13.70
+      "tool_selection": 50.85,
+      "multihop": 12.89,
+      "multiturn": 18.22
     }
   },
   {
@@ -134,12 +134,12 @@
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
     "date": "Aug 12, 2026",
-    "avg_score": 15.45,
+    "avg_score": 19.24,
     "scores": {
       "api_chaining": null,
       "tool_selection": null,
-      "multihop": 43.40,
-      "multiturn": 18.40
+      "multihop": 49.25,
+      "multiturn": 27.71
     }
   }
 ]
