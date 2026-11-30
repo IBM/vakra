@@ -46,6 +46,7 @@ class BenchmarkItem:
     additional_instructions: str = ""
     turn_id: int = 0
     context: Optional[List[Message]] = None
+    oracle_documents: Optional[List[Dict[str, Any]]] = None
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "BenchmarkItem":
@@ -81,7 +82,8 @@ class BenchmarkItem:
             tools=data.get("tools", []),
             additional_instructions=data.get("additional_instructions", ""),
             turn_id=turn_id,
-            context=context if len(context) !=0 else None
+            context=context if len(context) !=0 else None,
+            oracle_documents=data.get("oracle_documents"),
         )
 
 
@@ -101,6 +103,7 @@ class BenchmarkResult:
     duration_s: float = 0.0
     all_tools: List[str] = field(default_factory=list)           # All tool names available for the domain before shortlisting
     shortlisted_tools: List[str] = field(default_factory=list)  # Tool names actually presented to the agent after shortlisting
+    oracle_documents: Optional[List[Dict[str, Any]]] = None
 
 
 def load_benchmark_data(
@@ -308,6 +311,8 @@ def save_results_ground_truth(
                     }
                 ],
             }
+            if r.oracle_documents is not None:
+                record["oracle_documents"] = r.oracle_documents
             records.append(record)
 
         output_file = output_dir / f"{domain}.json"

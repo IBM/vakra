@@ -224,6 +224,7 @@ async def run_benchmark_for_domain(
                     context=item.context,
                     all_tools=[t.name for t in tools],
                     shortlisted_tools=_shortlisted,
+                    oracle_documents=item.oracle_documents,
                 )
 
                 start_time = time.perf_counter()
@@ -262,14 +263,26 @@ async def run_benchmark_for_domain(
                         tlog(f"    Initial data handle: {agent._initial_data_handle}")
 
                     if capability_id in [4]:
-                        if not item.context: # Single Turn Dialogues in Capability 4
+                        agent_input = item.context or item.query
+                        if item.oracle_documents is not None:
+                            if item.additional_instructions != "" or not item.oracle_documents:
+                                raise ValueError("Oracle documents require a non-policy item and nonempty documents")
+                            evidence = json.dumps(item.oracle_documents, ensure_ascii=False)
+                            guidance = ("The following documents were retrieved for the current question. "
+                                        "Use them as retrieved evidence when completing the task:\n" + evidence)
+                            from benchmark.runner_helpers import Message
+                            agent_input = list(item.context or [Message(role="user", content=item.query)])
+                            if agent_input[-1].role != "user":
+                                raise ValueError("Oracle evidence requires the final message to be the user query")
+                            agent_input[-1] = Message(role="user", content=agent_input[-1].content + "\n\n" + guidance)
+                        if isinstance(agent_input, str):
                             response = await asyncio.wait_for(
-                                agent.run(input=item.query, additional_instructions=item.additional_instructions),
+                                agent.run(input=agent_input, additional_instructions=item.additional_instructions),
                                 timeout=AGENT_TIMEOUT_SECONDS
                             )
                         else:
                             response = await asyncio.wait_for(
-                                agent.run(input=item.context, additional_instructions=item.additional_instructions),
+                                agent.run(input=agent_input, additional_instructions=item.additional_instructions),
                                 timeout=AGENT_TIMEOUT_SECONDS
                             )
                     else:

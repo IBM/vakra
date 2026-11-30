@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, replace
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
@@ -65,7 +65,8 @@ class TurnScorer:
     def compare(self, query: str, additional_instructions:str
                 , gt_answer: str, pred_answer: str
                 , gt: Sequence[ToolCall], pred: Sequence[ToolCall]
-                , gt_responses: Sequence[Any], pred_responses: Sequence[Any]) -> Tuple[float, Dict[str, Any]]:
+                , gt_responses: Sequence[Any], pred_responses: Sequence[Any]
+                , oracle_documents: Optional[List[Dict[str, Any]]] = None) -> Tuple[float, Dict[str, Any]]:
         # Run tools in pred and ascertain if predicted answer is grounded on tool call answers.
         # Use Judge to ascertain pred answer is answering the query.
         input = JudgeInput(
@@ -83,6 +84,35 @@ class TurnScorer:
         
         # Scoring Turns
         extra_steps=len(pred)-len(gt)
+
+        # Oracle evidence is supplied in the prompt, not an agent tool call.
+        # Always judge the answer itself: the normal exact-match shortcut checks
+        # tool outputs and can otherwise credit an incorrect final answer.
+        if oracle_documents is not None:
+            if self.cfg.capability != "capability_multiturn" or additional_instructions != "" or not oracle_documents:
+                raise ValueError("Invalid oracle-document evaluation sample")
+            correctness = self.correctness_judge.judge(inp=input)
+            answer_score = float(correctness.score)
+            if answer_score not in (0.0, 1.0):
+                raise JudgeValidationError(f"Unexpected correctness score: {answer_score}")
+            details = {"gt_steps": len(gt), "pred_steps": len(pred),
+                       "extra_steps": max(0, extra_steps), "exactmatch_score": None,
+                       "answer_score": answer_score, "groundedness_score": None,
+                       "score_explanation": {"answer": correctness.explanation,
+                                             "exactmatch": None, "groundedness": None}}
+            if not answer_score:
+                return 0.0, details
+            evidence = [doc["text"] for doc in oracle_documents]
+            # Keep the complete oracle evidence together inside the last-N window.
+            grounded_input = replace(input, pred_tool_responses=list(pred_responses)[-(N_TOOL_CALLS_PER_TURN - 1):] + [evidence])
+            grounded = self.groundedness_judge.judge(inp=grounded_input)
+            score = float(grounded.score)
+            details.update(groundedness_score=score,
+                           groundedness_pass_at_k=getattr(grounded, "pass_at_k", score),
+                           groundedness_pass_power_k=getattr(grounded, "pass_power_k", score),
+                           groundedness_trials=[asdict(t) for t in getattr(grounded, "trials", ())])
+            details["score_explanation"]["groundedness"] = grounded.explanation
+            return score, details
 
         # Check for policy adherence when an internal policy_judge.py file is present.
         if self.policy_judge is not None and "multiturn" in self.cfg.capability:
@@ -333,6 +363,7 @@ class DialogueScorer:
                 pred=pred_calls,
                 gt_responses=gt_responses,
                 pred_responses=pred_responses,
+                oracle_documents=pred_dialogue.get("oracle_documents"),
             )
 
             # Gates and deterministic bypasses retain their original score for both metrics.
