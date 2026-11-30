@@ -141,5 +141,18 @@
       "multihop": 49.25,
       "multiturn": 23.69
     }
+  },
+  {
+    "model": "GPT-OSS-120B",
+    "agent": "CUGA",
+    "agent_url": "https://github.com/cuga-project/cuga-agent",
+    "date": "Nov 30, 2026",
+    "avg_score": 51.75,
+    "scores": {
+      "api_chaining": 47.23,
+      "tool_selection": 69.57,
+      "multihop": 54.84,
+      "multiturn": 35.36
+    }
   }
 ]
