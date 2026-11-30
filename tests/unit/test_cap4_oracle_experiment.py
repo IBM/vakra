@@ -71,12 +71,15 @@ def test_oracle_scoring_checks_answer_and_passes_documents_to_grounding():
 
 def test_serial_launcher_passes_code_engine_config_to_both_stages(tmp_path, monkeypatch):
     from scripts import cap4_oracle_experiment as experiment
+    import hashlib
     calls = []
+    docs = [{'text': 'document'}]
+    digest = hashlib.sha256(json.dumps(docs, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     monkeypatch.setattr(experiment.subprocess, 'run', lambda cmd, **kwargs: calls.append(cmd))
-    monkeypatch.setattr(experiment, 'read_json', lambda path: [{'uuid': 'id'}])
+    monkeypatch.setattr(experiment, 'read_json', lambda path: [{'uuid': 'id', 'oracle_documents': docs}])
     monkeypatch.setattr(experiment, 'summarize', lambda *args: None)
     args = SimpleNamespace(output=tmp_path, mcp_config='remote.yaml', tool_backend='code-engine', k=3)
-    experiment.run(args, [{'uuid': 'id', 'domain': 'books'}])
+    experiment.run(args, [{'uuid': 'id', 'domain': 'books', 'document_sha256': digest}])
     assert len(calls) == 6
     assert [calls[i][calls[i].index('--model') + 1] for i in (0, 2, 4)] == [
         'azure/gpt-5.5', 'gcp/gemini-3-flash-preview', 'aws/glm-5']
@@ -84,3 +87,23 @@ def test_serial_launcher_passes_code_engine_config_to_both_stages(tmp_path, monk
         assert command[command.index('--mcp-config') + 1] == 'remote.yaml'
     for command in calls[1::2]:
         assert command[command.index('--tool-backend') + 1] == 'code-engine'
+
+
+def test_resume_reuses_complete_predictions_and_checks_oracle_hash(tmp_path, monkeypatch):
+    import hashlib
+    from scripts import cap4_oracle_experiment as experiment
+    docs = [{'text': 'reference'}]
+    digest = hashlib.sha256(json.dumps(docs, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    manifest = [{'uuid': 'id', 'domain': 'books', 'document_sha256': digest}]
+    for label in ('gpt-5.5', 'gemini-3-flash-preview', 'glm-5'):
+        _write(tmp_path / label / 'predictions' / 'books.json', [{'uuid': 'id', 'oracle_documents': docs}])
+    calls = []
+    monkeypatch.setattr(experiment.subprocess, 'run', lambda cmd, **kwargs: calls.append(cmd))
+    monkeypatch.setattr(experiment, 'summarize', lambda *args: None)
+    args = SimpleNamespace(output=tmp_path, mcp_config='remote.yaml', tool_backend='code-engine', k=3)
+    experiment.run(args, manifest)
+    assert len(calls) == 3
+    assert all('evaluator.py' in cmd[1] for cmd in calls)
+    _write(tmp_path / 'gpt-5.5/predictions/books.json', [{'uuid': 'id', 'oracle_documents': [{'text': 'wrong'}]}])
+    with pytest.raises(ValueError, match='oracle documents differ'):
+        experiment.run(args, manifest)

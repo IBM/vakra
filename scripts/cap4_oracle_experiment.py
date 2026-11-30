@@ -132,20 +132,35 @@ def run(args, manifest):
     domains = sorted({row['domain'] for row in manifest})
     env = os.environ.copy()
     env['CAPABILITY_4_DIR'] = str((args.output / 'data').resolve())
+    expected_by_domain = {domain: {x['uuid'] for x in manifest if x['domain'] == domain} for domain in domains}
+    def check_predictions(path, domain):
+        rows = read_json(path)
+        expected = expected_by_domain[domain]
+        if len(rows) != len(expected) or {x['uuid'] for x in rows} != expected:
+            raise ValueError(f'{path}: incomplete or mismatched prediction set')
+        hashes = {x['uuid']: x['document_sha256'] for x in manifest if x['domain'] == domain}
+        for row in rows:
+            docs = row.get('oracle_documents')
+            digest = hashlib.sha256(json.dumps(docs, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+            if not docs or digest != hashes[row['uuid']]:
+                raise ValueError(f'{path}: oracle documents differ from manifest for {row["uuid"]}')
     for label, model, temperature in models:
         model_dir = args.output / label
         predictions = model_dir / 'predictions'
         eval_path = model_dir / 'evaluation.json'
         command = [sys.executable, str(ROOT / 'benchmark_runner.py'), '--capability_id', '4', '--provider', 'litellm', '--model', model,
                    '--temperature', temperature, '--output', str(predictions), '--mcp-config', args.mcp_config]
-        print(f'Running {label} benchmark', flush=True)
-        subprocess.run(command, cwd=ROOT, env=env, check=True)
+        existing = [d for d in domains if (predictions / f'{d}.json').exists()]
+        for domain in existing:
+            check_predictions(predictions / f'{domain}.json', domain)
+        if len(existing) == len(domains):
+            print(f'Reusing complete {label} predictions', flush=True)
+        else:
+            print(f'Running {label} benchmark ({len(existing)} domains already complete)', flush=True)
+            subprocess.run(command, cwd=ROOT, env=env, check=True)
         for domain in domains:
             pred_path = predictions / f'{domain}.json'
-            rows = read_json(pred_path)
-            expected = {x['uuid'] for x in manifest if x['domain'] == domain}
-            if len(rows) != len(expected) or {x['uuid'] for x in rows} != expected:
-                raise ValueError(f'{label}/{domain}: incomplete prediction set')
+            check_predictions(pred_path, domain)
         command = [sys.executable, str(ROOT / 'evaluator' / 'evaluator.py'), '--capability_name', 'capability_multiturn',
                    '--gt_root', str(args.output / 'groundtruth'), '--pred_root', str(predictions), '--output', str(eval_path),
                    '--mcp-config', args.mcp_config, '--tool-backend', args.tool_backend, '--k', str(args.k), '--domains', *domains]
@@ -160,6 +175,7 @@ def main():
     parser.add_argument('--data-root', type=Path, default=DEFAULT_DATA)
     parser.add_argument('--output', required=True, type=Path, help='New experiment directory')
     parser.add_argument('--prepare-only', action='store_true')
+    parser.add_argument('--resume', action='store_true', help='Resume a previously prepared experiment directory')
     parser.add_argument('--mcp-config', help='MCP configuration override for both runner and evaluator')
     parser.add_argument('--tool-backend', choices=('local', 'code-engine'), default='local')
     parser.add_argument('--k', type=int, default=3)
@@ -168,8 +184,12 @@ def main():
         name = 'mcp_connection_config.ce.yaml' if args.tool_backend == 'code-engine' else 'mcp_connection_config.yaml'
         args.mcp_config = str(ROOT / 'benchmark' / name)
     args.output = args.output.expanduser().resolve()
-    if args.output.exists():
+    if args.output.exists() and not args.resume:
         parser.error('Output directory already exists; choose a fresh path')
+    if args.resume and not args.output.is_dir():
+        parser.error('--resume requires an existing experiment directory')
+    if args.resume and args.prepare_only:
+        parser.error('--resume cannot be combined with --prepare-only')
     if not args.prepare_only and args.tool_backend == 'code-engine':
         sys.path.insert(0, str(ROOT))
         from dotenv import load_dotenv
@@ -182,8 +202,25 @@ def main():
             resolve_http_url(cfg, 'validation')
         except ValueError as exc:
             parser.error(str(exc))
-    manifest = prepare(args.data_root, args.output)
-    print(f'Prepared {len(manifest)} samples in {args.output}', flush=True)
+    if args.resume:
+        manifest_data = read_json(args.output / 'manifest.json')
+        manifest = manifest_data['samples']
+        if not manifest or manifest_data.get('count') != len(manifest):
+            raise ValueError('Invalid experiment manifest')
+        for domain in sorted({x['domain'] for x in manifest}):
+            expected = {x['uuid']: x['document_sha256'] for x in manifest if x['domain'] == domain}
+            inputs = read_json(args.output / 'data' / 'input' / f'{domain}.json')
+            refs = read_json(args.output / 'groundtruth' / f'{domain}.json')
+            if len(inputs) != len(expected) or len(refs) != len(expected) or {x['uuid'] for x in inputs} != set(expected) or {x['uuid'] for x in refs} != set(expected):
+                raise ValueError(f'{domain}: prepared data does not match manifest')
+            for row in inputs:
+                digest = hashlib.sha256(json.dumps(row.get('oracle_documents'), sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+                if digest != expected[row['uuid']]:
+                    raise ValueError(f'{domain}/{row["uuid"]}: prepared documents do not match manifest')
+        print(f'Resuming {len(manifest)} prepared samples in {args.output}', flush=True)
+    else:
+        manifest = prepare(args.data_root, args.output)
+        print(f'Prepared {len(manifest)} samples in {args.output}', flush=True)
     if not args.prepare_only:
         run(args, manifest)
 
