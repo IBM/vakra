@@ -8,9 +8,8 @@ to both local and Code Engine execution.
 ## Code Engine tools (capabilities 2–4)
 
 The evaluator supports `--tool-backend local|code-engine`; local remains the
-existing default. The connection adapter is confined to the evaluator; its YAML
-lives beside the other connection configs in `benchmark/`. Environment servers,
-containers, benchmark client/runner code and benchmark execution are unchanged.
+default. The benchmark runner also supports the streamable HTTP endpoints; pass
+`--mcp-config benchmark/mcp_connection_config.ce.yaml` to the runner.
 
 Copy `.env.example` to `.env` in the repository root and replace the selected
 capability's dummy `VAKRA_CAP2_URL`, `VAKRA_CAP3_URL` or `VAKRA_CAP4_URL` with its

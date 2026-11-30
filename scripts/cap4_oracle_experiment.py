@@ -160,13 +160,28 @@ def main():
     parser.add_argument('--data-root', type=Path, default=DEFAULT_DATA)
     parser.add_argument('--output', required=True, type=Path, help='New experiment directory')
     parser.add_argument('--prepare-only', action='store_true')
-    parser.add_argument('--mcp-config', default=str(ROOT / 'benchmark' / 'mcp_connection_config.yaml'))
+    parser.add_argument('--mcp-config', help='MCP configuration override for both runner and evaluator')
     parser.add_argument('--tool-backend', choices=('local', 'code-engine'), default='local')
     parser.add_argument('--k', type=int, default=3)
     args = parser.parse_args()
+    if args.mcp_config is None:
+        name = 'mcp_connection_config.ce.yaml' if args.tool_backend == 'code-engine' else 'mcp_connection_config.yaml'
+        args.mcp_config = str(ROOT / 'benchmark' / name)
     args.output = args.output.expanduser().resolve()
     if args.output.exists():
         parser.error('Output directory already exists; choose a fresh path')
+    if not args.prepare_only and args.tool_backend == 'code-engine':
+        sys.path.insert(0, str(ROOT))
+        from dotenv import load_dotenv
+        from benchmark.mcp_client import HTTP_MODES, load_mcp_config, resolve_http_url
+        load_dotenv(ROOT / '.env', override=False)
+        cfg = load_mcp_config(args.mcp_config).get(4)
+        if cfg is None or cfg.mode not in HTTP_MODES:
+            parser.error('Code Engine requires an HTTP capability 4 MCP configuration')
+        try:
+            resolve_http_url(cfg, 'validation')
+        except ValueError as exc:
+            parser.error(str(exc))
     manifest = prepare(args.data_root, args.output)
     print(f'Prepared {len(manifest)} samples in {args.output}', flush=True)
     if not args.prepare_only:

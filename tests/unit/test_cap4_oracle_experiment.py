@@ -67,3 +67,20 @@ def test_oracle_scoring_checks_answer_and_passes_documents_to_grounding():
     correctness.score = 0
     score, details = scorer.compare('question', '', 'expected', 'wrong', [], [], [], [], [{'text': 'document text'}])
     assert score == 0 and details['answer_score'] == 0 and len(grounding.inputs) == 1
+
+
+def test_serial_launcher_passes_code_engine_config_to_both_stages(tmp_path, monkeypatch):
+    from scripts import cap4_oracle_experiment as experiment
+    calls = []
+    monkeypatch.setattr(experiment.subprocess, 'run', lambda cmd, **kwargs: calls.append(cmd))
+    monkeypatch.setattr(experiment, 'read_json', lambda path: [{'uuid': 'id'}])
+    monkeypatch.setattr(experiment, 'summarize', lambda *args: None)
+    args = SimpleNamespace(output=tmp_path, mcp_config='remote.yaml', tool_backend='code-engine', k=3)
+    experiment.run(args, [{'uuid': 'id', 'domain': 'books'}])
+    assert len(calls) == 6
+    assert [calls[i][calls[i].index('--model') + 1] for i in (0, 2, 4)] == [
+        'azure/gpt-5.5', 'gcp/gemini-3-flash-preview', 'aws/glm-5']
+    for command in calls:
+        assert command[command.index('--mcp-config') + 1] == 'remote.yaml'
+    for command in calls[1::2]:
+        assert command[command.index('--tool-backend') + 1] == 'code-engine'

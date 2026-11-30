@@ -9,6 +9,7 @@ import yaml
 from mcp import ClientSession, StdioServerParameters
 from mcp.client.stdio import stdio_client
 from typing import AsyncGenerator, Dict, List, Optional
+from urllib.parse import quote, urlsplit
 
 from benchmark.utils import _assert_container_running, detect_container_runtime
 
@@ -16,6 +17,41 @@ logger = logging.getLogger(__name__)
 
 # Default settings
 DEFAULT_CONTAINER_NAME = "fastapi-mcp-server"
+HTTP_MODES = ("http", "streamable-http")
+
+
+def resolve_http_url(cfg, domain: str) -> str:
+    """Resolve and validate a domain-specific streamable HTTP endpoint."""
+    base = os.path.expandvars(cfg.server_url or "")
+    if not base or "$" in base:
+        raise ValueError("Set the selected VAKRA_CAPn_URL environment variable or provide server_url in --mcp-config")
+    if not domain:
+        raise ValueError("HTTP MCP connections require a domain")
+    url = (base.replace("{domain}", quote(domain, safe="")) if "{domain}" in base
+           else f"{base.rstrip('/')}/mcp/{quote(domain, safe='')}")
+    parsed = urlsplit(url)
+    if parsed.scheme not in ("http", "https") or not parsed.netloc:
+        raise ValueError("server_url must be an absolute HTTP(S) URL")
+    return url
+
+
+@contextlib.asynccontextmanager
+async def http_session(url: str, domain: str):
+    """Open a streamable HTTP MCP session with either supported MCP SDK."""
+    import mcp.client.streamable_http as transport
+    headers = {"X-MCP-Domain": domain}
+    async with contextlib.AsyncExitStack() as stack:
+        legacy = getattr(transport, "streamablehttp_client", None)
+        if legacy is not None:
+            connection = legacy(url, headers=headers, timeout=600, sse_read_timeout=1800)
+        else:
+            import httpx2
+            client = await stack.enter_async_context(httpx2.AsyncClient(headers=headers, timeout=600))
+            connection = transport.streamable_http_client(url, http_client=client)
+        read, write, *_ = await stack.enter_async_context(connection)
+        session = await stack.enter_async_context(ClientSession(read, write))
+        await session.initialize()
+        yield session
 
 
 @dataclass
@@ -73,6 +109,7 @@ async def create_client_and_connect(
     - "stdio" without cfg.command: container exec (default)
     - "stdio" with cfg.command: local subprocess
     - "websocket": WebSocket connection
+    - "http" or "streamable-http": domain-specific streamable HTTP connection
 
     Yields:
         ClientSession — an initialized MCP client session ready to use
@@ -135,6 +172,12 @@ async def create_client_and_connect(
                 f"Failed to connect to MCP server via stdio: {e}"
             ) from e
 
+    elif cfg.mode in HTTP_MODES:
+        url = resolve_http_url(cfg, domain)
+        logger.info("Connecting to MCP server via HTTP: %s", url)
+        async with http_session(url, domain) as session:
+            yield session
+
     elif cfg.mode == "websocket":
         if not cfg.server_url:
             raise ValueError("websocket mode requires server_url")
@@ -152,7 +195,7 @@ async def create_client_and_connect(
 
     else:
         raise ValueError(
-            f"Unknown mode: {cfg.mode!r}. Must be 'stdio' or 'websocket'"
+            f"Unknown mode: {cfg.mode!r}. Must be 'stdio', 'websocket', or 'http'"
         )
     
 def stop_mcp_server(cfg: MCPConnectionConfig):
@@ -162,7 +205,7 @@ def stop_mcp_server(cfg: MCPConnectionConfig):
     container.  For subprocess stdio and websocket modes the transport's own
     context manager handles teardown, so this is a no-op.
     """
-    if cfg.mode == "websocket":
+    if cfg.mode == "websocket" or cfg.mode in HTTP_MODES:
         # WebSocket connection is closed by the context manager; nothing to do.
         return
 

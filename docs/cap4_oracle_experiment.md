@@ -4,7 +4,7 @@ This opt-in experiment measures the final answer when reference retrieval chunks
 
 The preparation step matches each selected item to `output/<domain>.json` by UUID, domain, final turn ID and query. It requires aligned reference tool calls and responses, at least one retriever response containing nonempty text, and a subsequent API call. Only document text, chunk ID and retriever tool name are given to the agent; reference questions, API arguments, API responses and final answers are not supplied. This structural validation does not establish that documents are complete or semantically correct. The runner saves the supplied documents with each prediction. The manifest contains document hashes and sample IDs.
 
-Prerequisites: the benchmark Python dependencies, the configured capability 4 MCP environment, model gateway credentials and evaluator judge credentials (see `setup.md` and `evaluator/README.md`). Both the runner and evaluator use the same MCP configuration. To use a hosted environment, pass a suitable `--mcp-config` and `--tool-backend code-engine`; the runner's config must also point to the intended server. The runner defaults to 128 shortlisted tools. For the current data, preparation selects 61 cases across 9 domains; it fails rather than silently dropping a structurally invalid case.
+Prerequisites: the benchmark Python dependencies, the configured capability 4 MCP environment, model gateway credentials and evaluator judge credentials (see `setup.md` and `evaluator/README.md`). Both the runner and evaluator use the same MCP configuration. The runner defaults to 128 shortlisted tools. For the current data, preparation selects 61 cases across 9 domains; it fails rather than silently dropping a structurally invalid case.
 
 Preview selection without model calls:
 
@@ -18,6 +18,16 @@ Run all three models sequentially, evaluating each before the next. Use a fresh 
 python scripts/cap4_oracle_experiment.py \
   --output /path/to/new-experiment-directory
 ```
+
+To use Code Engine for both benchmark and evaluator, set `VAKRA_CAP4_URL` to the capability 4 app URL (not the browser explorer URL), in the shell or repo-root `.env`, and run:
+
+```bash
+python scripts/cap4_oracle_experiment.py \
+  --tool-backend code-engine \
+  --output /path/to/new-experiment-directory
+```
+
+This selects `benchmark/mcp_connection_config.ce.yaml`; `--mcp-config` overrides the configuration for both stages. A direct benchmark run can use `--mcp-config benchmark/mcp_connection_config.ce.yaml`. The hosted app must expose the domain-specific `/mcp/{domain}` streamable HTTP endpoint and the same tools and data as the reference environment.
 
 The default dataset is `/Users/ankita/M3/v14/internal/test/capability_4_multiturn`; override it with `--data-root`. The model order is `azure/gpt-5.5` (temperature 1), `gcp/gemini-3-flash-preview` (temperature 0), then `aws/glm-5` (temperature 0). The distinct GPT temperature follows the existing local benchmark configuration; this should be considered in comparisons. The launcher stops on a process failure; choose a new directory for another run. It never invokes models during `--prepare-only`.
 

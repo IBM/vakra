@@ -1,4 +1,4 @@
-# Evaluator-only Code Engine endpoints. Use capability app URLs, not the explorer.
+# Code Engine endpoints for benchmark and evaluator. Use capability app URLs, not the explorer.
 # Capability 1 deliberately falls back to benchmark/mcp_connection_config.yaml.
 tasks:
   2:

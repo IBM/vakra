@@ -1,4 +1,4 @@
-"""Evaluator-only tool transports; benchmark and environment stay unchanged."""
+"""Evaluator tool transports and capability-specific backend selection."""
 from __future__ import annotations
 
 import contextlib
