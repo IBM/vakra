@@ -1,62 +1,158 @@
 [
   {
-    "model": "GPT-OSS-120B",
+    "model": "GPT-5.5",
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
-    "date": "Mar 24, 2026",
+    "date": "Aug 12, 2026",
+    "avg_score": 51.50,
     "scores": {
-      "api_chaining": 40.2,
-      "tool_selection": 50.46,
-      "multihop": 29.40,
-      "multiturn": 16.68
-    }
-  },
-  {
-    "model": "LLAMA-405B",
-    "agent": "ReAct (Prompt)",
-    "agent_url": "https://github.com/IBM/vakra",
-    "date": "Mar 19, 2026",
-    "scores": {
-      "api_chaining": 34.56,
-      "tool_selection": 54.35,
-      "multihop": 27.59,
-      "multiturn": 13.18
-    }
-  },
-  {
-    "model": "Claude-Sonnet-4.5",
-    "agent": "ReAct (Prompt)",
-    "agent_url": "https://github.com/IBM/vakra",
-    "date": "Mar 19, 2026",
-    "scores": {
-      "api_chaining": 34.0,
-      "tool_selection": 49.5,
-      "multihop": 30.08,
-      "multiturn": 17.61
+      "api_chaining": 50.31,
+      "tool_selection": 72.20,
+      "multihop": 54.66,
+      "multiturn": 28.82
     }
   },
   {
     "model": "Gemini-3-Flash-Preview",
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
-    "date": "Mar 19, 2026",
+    "date": "Aug 12, 2026",
+    "avg_score": 39.85,
     "scores": {
-      "api_chaining": 35.1,
-      "tool_selection": 60.3,
-      "multihop": 38.43,
-      "multiturn": 18.43
+      "api_chaining": 38.80,
+      "tool_selection": 61.62,
+      "multihop": 39.70,
+      "multiturn": 19.26
     }
   },
   {
-    "model": "Granite-4.0-h-small-32B",
+    "model": "Qwen-3.5-397B",
     "agent": "ReAct (Prompt)",
     "agent_url": "https://github.com/IBM/vakra",
-    "date": "Mar 19, 2026",
+    "date": "Aug 12, 2026",
+    "avg_score": 36.04,
     "scores": {
-      "api_chaining": 23.3,
-      "tool_selection": 50.0,
-      "multihop": 25.80,
-      "multiturn": 15.05
+      "api_chaining": 46.25,
+      "tool_selection": 47.09,
+      "multihop": 30.38,
+      "multiturn": 20.44
+    }
+  },
+  {
+    "model": "Claude-Sonnet-4.5",
+    "agent": "ReAct (Prompt)",
+    "agent_url": "https://github.com/IBM/vakra",
+    "date": "Aug 12, 2026",
+    "avg_score": 35.91,
+    "scores": {
+      "api_chaining": 37.51,
+      "tool_selection": 50.66,
+      "multihop": 38.09,
+      "multiturn": 17.39
+    }
+  },
+  {
+    "model": "GPT-OSS-120B",
+    "agent": "ReAct (Prompt)",
+    "agent_url": "https://github.com/IBM/vakra",
+    "date": "Aug 12, 2026",
+    "avg_score": 34.72,
+    "scores": {
+      "api_chaining": 41.93,
+      "tool_selection": 50.41,
+      "multihop": 27.85,
+      "multiturn": 18.67
+    }
+  },
+  {
+    "model": "GLM-5.1",
+    "agent": "ReAct (Prompt)",
+    "agent_url": "https://github.com/IBM/vakra",
+    "date": "Aug 12, 2026",
+    "avg_score": 34.04,
+    "scores": {
+      "api_chaining": 38.28,
+      "tool_selection": 48.03,
+      "multihop": 32.68,
+      "multiturn": 17.15
+    }
+  },
+  {
+    "model": "LLaMA-405B",
+    "agent": "ReAct (Prompt)",
+    "agent_url": "https://github.com/IBM/vakra",
+    "date": "Aug 12, 2026",
+    "avg_score": 33.49,
+    "scores": {
+      "api_chaining": 36.69,
+      "tool_selection": 54.60,
+      "multihop": 29.00,
+      "multiturn": 13.65
+    }
+  },
+  {
+    "model": "Qwen-2.5-72B-Instruct",
+    "agent": "ReAct (Prompt)",
+    "agent_url": "https://github.com/IBM/vakra",
+    "date": "Aug 12, 2026",
+    "avg_score": 30.83,
+    "scores": {
+      "api_chaining": 38.85,
+      "tool_selection": 50.91,
+      "multihop": 20.25,
+      "multiturn": 13.30
+    }
+  },
+  {
+    "model": "Granite-4h-small",
+    "agent": "ReAct (Prompt)",
+    "agent_url": "https://github.com/IBM/vakra",
+    "date": "Aug 12, 2026",
+    "avg_score": 30.03,
+    "scores": {
+      "api_chaining": 26.62,
+      "tool_selection": 51.28,
+      "multihop": 26.58,
+      "multiturn": 15.65
+    }
+  },
+  {
+    "model": "LLaMA-3.3-70B-Instruct",
+    "agent": "ReAct (Prompt)",
+    "agent_url": "https://github.com/IBM/vakra",
+    "date": "Aug 12, 2026",
+    "avg_score": 27.38,
+    "scores": {
+      "api_chaining": 32.17,
+      "tool_selection": 49.97,
+      "multihop": 12.43,
+      "multiturn": 14.94
+    }
+  },
+  {
+    "model": "Claude-Opus-4.7",
+    "agent": "ReAct (Prompt)",
+    "agent_url": "https://github.com/IBM/vakra",
+    "date": "Aug 12, 2026",
+    "avg_score": 16.24,
+    "scores": {
+      "api_chaining": null,
+      "tool_selection": null,
+      "multihop": 44.76,
+      "multiturn": 20.19
+    }
+  },
+  {
+    "model": "GPT-OSS-120B",
+    "agent": "CUGA",
+    "agent_url": "https://github.com/cuga-project/cuga-agent",
+    "date": "Nov 30, 2026",
+    "avg_score": 50.34,
+    "scores": {
+      "api_chaining": 47.23,
+      "tool_selection": 67.94,
+      "multihop": 52.81,
+      "multiturn": 33.37
     }
   },
   {
@@ -65,10 +161,10 @@
     "agent_url": "https://research.clerktree.com/juris",
     "date": "May 21, 2026",
     "scores": {
-      "api_chaining": 0.0,
+      "api_chaining": null,
       "tool_selection": 59.42,
-      "multihop": 0.0,
-      "multiturn": 0.0
+      "multihop": null,
+      "multiturn": null
     }
-  }  
+  }
 ]
