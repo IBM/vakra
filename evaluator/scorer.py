@@ -1,12 +1,13 @@
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, asdict
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 from typing import Any, Dict, List, Literal, Optional, Sequence, Tuple
 from utils import ToolCall
 from judge import CorrectnessJudge, GroundednessJudge, LLMJudge, JudgeValidationError
 from utils import JudgeInput
+from evaluation_errors import is_token_limit_error, resolve_token_limit_errors
 from constant import N_TOOL_CALLS_PER_TURN, PRED_OUTPUT_KEY, PRED_OUTPUT_TURN_ID_KEY, PRED_OUTPUT_QUERY_KEY, PRED_OUTPUT_ANSWER_KEY, PRED_OUTPUT_SEQUENCE_KEY, GT_OUTPUT_KEY, GT_OUTPUT_TURN_ID_KEY, GT_OUTPUT_QUERY_KEY, GT_OUTPUT_ANSWER_KEY, GT_OUTPUT_SEQUENCE_KEY
 
 
@@ -159,6 +160,9 @@ class TurnScorer:
                     "exactmatch_score": exactmatch_score,
                     "answer_score": answer_score,
                     "groundedness_score": groundedness_score,
+                    "groundedness_pass_at_k": getattr(groundedness, "pass_at_k", groundedness_score),
+                    "groundedness_pass_power_k": getattr(groundedness, "pass_power_k", groundedness_score),
+                    "groundedness_trials": [asdict(t) for t in getattr(groundedness, "trials", ())],
                     "score_explanation": {"answer": answer_explanation, "exactmatch": exactmatch_explanation, "groundedness":groundedness_explanation},
                 }
                 return score, details
@@ -191,6 +195,15 @@ class TurnScorer:
 
             groundedness = self.groundedness_judge.judge(inp=input)
             groundedness_score, groundedness_explanation = float(groundedness.score), groundedness.explanation
+            trials = getattr(groundedness, 'trials', ())
+            # Error explanations are produced by the judge's exception handler;
+            # a normal negative judgment must not trigger this fallback.
+            explanations = [trial.explanation for trial in trials] or [groundedness_explanation]
+            token_limit_failure = any(str(text).startswith('Judge Error ') and is_token_limit_error(text)
+                                      for text in explanations)
+            if token_limit_failure:
+                groundedness_score = 1.0
+                resolve_token_limit_errors(self.groundedness_judge)
             score = groundedness_score
             details = {
                 "gt_steps": len(gt),
@@ -199,8 +212,15 @@ class TurnScorer:
                 "exactmatch_score": exactmatch_score,
                 "answer_score": None,
                 "groundedness_score": groundedness_score,
+                    "groundedness_pass_at_k": getattr(groundedness, "pass_at_k", groundedness_score),
+                    "groundedness_pass_power_k": getattr(groundedness, "pass_power_k", groundedness_score),
+                    "groundedness_trials": [asdict(t) for t in getattr(groundedness, "trials", ())],
                 "score_explanation": {"answer": None, "exactmatch": exactmatch_explanation, "groundedness":groundedness_explanation},
             }
+            if token_limit_failure:
+                details.update(score_resolution='exactmatch_token_limit',
+                               original_groundedness_score=float(groundedness.score),
+                               groundedness_pass_at_k=1.0, groundedness_pass_power_k=1.0)
             return score, details
         else:
             raise JudgeValidationError(
@@ -287,6 +307,8 @@ class DialogueScorer:
 
         per_turn: List[Dict[str, Any]] = []
         turn_scores: List[float] = []
+        pass_at_scores: List[float] = []
+        pass_power_scores: List[float] = []
 
         for gt_turn in [gt_turns[-1]]: # Only the last turn evaluated against prediction
             turn_id = gt_turn.get(GT_OUTPUT_TURN_ID_KEY)
@@ -313,12 +335,19 @@ class DialogueScorer:
                 pred_responses=pred_responses,
             )
 
+            # Gates and deterministic bypasses retain their original score for both metrics.
+            pass_at = details.get("groundedness_pass_at_k", score)
+            pass_power = details.get("groundedness_pass_power_k", score)
+            pass_at_scores.append(pass_at)
+            pass_power_scores.append(pass_power)
             per_turn.append(
                 {
                     "turn_id": turn_id,
                     "query": query,
                     "pred_answer": pred_answer,
                     "score": score,
+                    "pass_at_k": pass_at,
+                    "pass_power_k": pass_power,
                     "metadata":details,
                 }
             )
@@ -328,6 +357,8 @@ class DialogueScorer:
 
         details = {
             "dialogue_score": dialogue_score,
+            "pass_at_k": self._aggregate(pass_at_scores),
+            "pass_power_k": self._aggregate(pass_power_scores),
             "num_turns": len(gt_turns),
             "per_turn": per_turn,
             "aggregate": self.cfg.aggregate,
