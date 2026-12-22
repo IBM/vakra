@@ -64,7 +64,12 @@ class FastAPIMCPServer:
         """Check if an endpoint should be included based on domain filter."""
         if not self.domains:
             return True
-        return any(path.startswith(f"/v1/{domain}") for domain in self.domains)
+        # Match on a full path segment: "/v1/world" must not also match
+        # "/v1/world_development_indicators/...".
+        return any(
+            path == f"/v1/{domain}" or path.startswith(f"/v1/{domain}/")
+            for domain in self.domains
+        )
 
     def convert_openapi_to_mcp_tools(self, openapi_spec: Dict) -> List[Tool]:
         """Convert OpenAPI spec to MCP tools (respecting domain filter)"""

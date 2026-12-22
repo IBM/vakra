@@ -139,7 +139,12 @@ class Capability4CombinedMCPServer:
     def _should_include_m3_endpoint(self, path: str) -> bool:
         if not self.m3_domains:
             return True
-        return any(path.startswith(f"/v1/{domain}") for domain in self.m3_domains)
+        # Match on a full path segment: "/v1/world" must not also match
+        # "/v1/world_development_indicators/...".
+        return any(
+            path == f"/v1/{domain}" or path.startswith(f"/v1/{domain}/")
+            for domain in self.m3_domains
+        )
 
     def _m3_rest_tools_from_spec(self, spec: Dict) -> List[Tool]:
         tools = []
