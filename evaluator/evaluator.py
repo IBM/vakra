@@ -358,16 +358,22 @@ async def evaluate_domain(
 
     # Domain summary
     domain_scores = [d["score"] for d in domain_out["dialogues"]]
+    num_correct = sum(domain_scores)
     domain_out["summary"] = {
         "num_samples": len(gt_list),
-        "num_correct": sum(domain_scores),
-        "mean_dialogue_score": (sum(domain_scores) / len(domain_scores)) if domain_scores else 0.0,
+        "num_correct": num_correct,
+        "mean_dialogue_score": _accuracy(num_correct, len(gt_list)),
         "min_dialogue_score": min(domain_scores) if domain_scores else 0.0,
         "max_dialogue_score": max(domain_scores) if domain_scores else 0.0,
     }
 
     domain_out["summary"].update(_pass_metrics(domain_out["dialogues"], len(gt_list)))
     return domain_out, dialogue_scores
+
+def _accuracy(num_correct: float, num_samples: int) -> float:
+    """Missing predictions count in the denominator, as they do for Pass@K."""
+    return num_correct / num_samples if num_samples else 0.0
+
 
 def _pass_metrics(dialogues: List[Dict[str, Any]], count: int) -> Dict[str, float]:
     return {
@@ -435,10 +441,7 @@ def _write_intermediate_results(
         "n_extra_predictions": total_extra,
         "n_samples": total_samples,
         "n_correct": num_correct,
-        "mean_dialogue_score": (num_correct/total_samples
-            if all_dialogue_scores
-            else 0.0
-        ),
+        "mean_dialogue_score": _accuracy(num_correct, total_samples),
         "min_dialogue_score": (
             min(all_dialogue_scores) if all_dialogue_scores else 0.0
         ),
@@ -627,7 +630,12 @@ def evaluate_capability(
         # Reconstruct all_dialogue_scores from existing results
         all_dialogue_scores: List[float] = []
         for domain_data in results["domains"].values():
-            all_dialogue_scores.extend([d["score"] for d in domain_data["dialogues"]])
+            scores = [d["score"] for d in domain_data["dialogues"]]
+            all_dialogue_scores.extend(scores)
+            if domain_data["missing_prediction_uuids"]:
+                # Older checkpoints averaged only over paired predictions.
+                summary = domain_data["summary"]
+                summary["mean_dialogue_score"] = _accuracy(sum(scores), summary["num_samples"])
     else:
         results: Dict[str, Any] = {
             "groundedness_k": k,
