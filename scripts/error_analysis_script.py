@@ -409,6 +409,13 @@ def align_domain(
                 f"Cannot derive final-turn fields for domain '{domain}' and uuid '{uuid}' because "
                 "prediction is missing."
             )
+        elif prediction_record.get("status") == "error" and prediction_record.get("output") == []:
+            # The quick-start runner records failures without a turn.
+            pred_final_turn = {}
+            missing_prediction_error = (
+                f"Prediction failed for domain '{domain}' and uuid '{uuid}': "
+                f"{prediction_record.get('error') or 'no error message'}"
+            )
         else:
             pred_final_turn = get_final_output_turn(
                 prediction_record,
