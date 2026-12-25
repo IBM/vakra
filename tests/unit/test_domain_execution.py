@@ -139,3 +139,43 @@ def test_local_exception_preserves_collected_errors(tmp_path, monkeypatch):
     report = json.loads((tmp_path / 'results.errors.json').read_text())
     assert report['summary']['llm_call_errors'] == 1
     assert report['domains']['alpha']['samples']['sample-1']['errors'] == [error]
+
+
+@pytest.mark.parametrize("predicted", [0, 1, 2])
+def test_domain_accuracy_agrees_with_run_and_pass_at_one(tmp_path, monkeypatch, predicted):
+    gt = tmp_path / "gt"
+    pred = tmp_path / "pred"
+    gt.mkdir()
+    pred.mkdir()
+    records = [
+        {"uuid": str(i), "output": [
+            {"turn_id": 0, "query": "q", "answer": "a", "sequence": {"tool_call": []}}
+        ]} for i in range(2)
+    ]
+    (gt / "test.json").write_text(json.dumps(records))
+    (pred / "test.json").write_text(json.dumps(records[:predicted]))
+    capability = "capability_dashboard_apis"
+    registry = {capability: entry.CapabilityPolicy(
+        execute_mcp_tools=False, correctness_judge=FixedJudge(),
+        exactmatch_judge=FixedJudge(), groundedness_judge=FixedGroundedness(k=1),
+    )}
+    output = tmp_path / "scores.json"
+
+    def check(report):
+        summary = report["domains"]["test"]["summary"]
+        assert summary["num_correct"] == predicted
+        assert summary["num_samples"] == 2
+        assert summary["mean_dialogue_score"] == summary["pass_at_k"] == predicted / 2
+        assert summary["mean_dialogue_score"] == report["summary"]["mean_dialogue_score"]
+
+    report = entry.evaluate_capability(capability, gt, pred, output, registry)
+    check(report)
+    if predicted == 1:
+        # A previously written checkpoint averaged over paired predictions.
+        report["domains"]["test"]["summary"]["mean_dialogue_score"] = 1.0
+        output.write_text(json.dumps(report))
+        def no_rescoring(*args, **kwargs):
+            pytest.fail("An already scored domain should not be evaluated again")
+        monkeypatch.setattr(entry, "evaluate_domain", no_rescoring)
+        check(entry.evaluate_capability(capability, gt, pred, output, registry))
+        check(json.loads(output.read_text()))
